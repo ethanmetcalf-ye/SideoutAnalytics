@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Vite + React + TypeScript (strict), TanStack Router and TanStack Query, Tailwind CSS and shadcn/ui, in `web/`. The API client is generated from FastAPI's OpenAPI schema. The build is served by Caddy on the same domain as the API (`sideoutanalytics.dev`). Backend: FastAPI, Postgres 17, Python 3.13.
+Vite + React + TypeScript (strict), TanStack Router and TanStack Query, Tailwind CSS and Radix UI, in `web/`. The API client is generated from FastAPI's OpenAPI schema. The build is served by Caddy on the same domain as the API (`sideoutanalytics.dev`). Backend: FastAPI, Postgres 17, Python 3.13.
 
 ## Users
 
