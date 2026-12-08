@@ -19,7 +19,7 @@ export function filtersActive(filters: ScheduleFilters): boolean {
 }
 
 // In the tournament ranks are null and seeds take their place.
-function isRanked(team: GameTeam): boolean {
+export function isRanked(team: GameTeam): boolean {
   return team.rank !== null || team.seed !== null
 }
 

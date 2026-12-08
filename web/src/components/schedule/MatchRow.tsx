@@ -1,22 +1,11 @@
-import type { GameSummary, GameTeam } from '../../api/types'
+import type { GameSummary } from '../../api/types'
+import { standing, startTimeLabel } from '../../lib/format'
 import { TeamChip } from './TeamChip'
-
-const startTimeFormat = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'America/New_York',
-  hour: 'numeric',
-  minute: '2-digit',
-})
 
 function statusLabel(game: GameSummary): string {
   if (game.state === 'live') return '● Live'
   if (game.state === 'final') return 'Final'
-  return `${startTimeFormat.format(new Date(game.start_time))} ET`
-}
-
-function standing(team: GameTeam): string | null {
-  if (team.rank !== null) return `#${team.rank}`
-  if (team.seed !== null) return `(${team.seed})`
-  return null
+  return startTimeLabel(game)
 }
 
 export function MatchRow({ game }: { game: GameSummary }) {

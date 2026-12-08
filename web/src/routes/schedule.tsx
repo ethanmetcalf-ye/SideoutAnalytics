@@ -11,6 +11,8 @@ import { addDays, easternDate, formatDay, weekStartOf } from '../lib/dates'
 import { MatchRow } from '../components/schedule/MatchRow'
 import { FilterBar } from '../components/schedule/FilterBar'
 import { filtersActive, isConference, passesFilters, type ScheduleFilters } from '../lib/filters'
+import { RankedShowdowns } from '../components/schedule/RankedShowdowns'
+import { WeekByConference } from '../components/schedule/WeekByConference'
 
 type ScheduleSearch = ScheduleFilters & {
   week?: string
@@ -56,18 +58,26 @@ function SchedulePage() {
       <>
         <DayStrip week={week} day={day} games={weekGames} />
         <FilterBar filters={search} />
-        <h2 className="mb-3 font-display text-2xl font-bold uppercase">
-          {formatDay(day, { month: 'long', day: 'numeric' })}
-        </h2>
-        {dayGames.length > 0 ? (
-          <div className="rounded-[3px] border border-line bg-surface">
-            {dayGames.map((game) => (
-              <MatchRow key={game.id} game={game} />
-            ))}
-          </div>
-        ) : (
-          <EmptyDay filtered={filtersActive(search)} />
-        )}
+                <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <section className="min-w-0">
+            <h2 className="mb-3 font-display text-2xl font-bold uppercase">
+              {formatDay(day, { month: 'long', day: 'numeric' })}
+            </h2>
+            {dayGames.length > 0 ? (
+              <div className="rounded-[3px] border border-line bg-surface">
+                {dayGames.map((game) => (
+                  <MatchRow key={game.id} game={game} />
+                ))}
+              </div>
+            ) : (
+              <EmptyDay filtered={filtersActive(search)} />
+            )}
+          </section>
+          <aside className="min-w-0 space-y-10">
+            <RankedShowdowns games={games.data} />
+            <WeekByConference games={games.data} active={search.conf} />
+          </aside>
+        </div>
       </>
     )
   }
