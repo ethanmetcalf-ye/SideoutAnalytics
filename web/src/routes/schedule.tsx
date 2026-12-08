@@ -1,24 +1,32 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { gamesQuery } from '../api/games'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { EmptyDay } from '../components/schedule/EmptyDay'
+import { LoadError } from '../components/schedule/LoadError'
+import { ScheduleSkeleton } from '../components/schedule/ScheduleSkeleton'
 import { DayStrip } from '../components/schedule/DayStrip'
 import { WeekNav } from '../components/schedule/WeekNav'
 import { addDays, easternDate, formatDay, weekStartOf } from '../lib/dates'
 import { MatchRow } from '../components/schedule/MatchRow'
+import { FilterBar } from '../components/schedule/FilterBar'
+import { filtersActive, isConference, passesFilters, type ScheduleFilters } from '../lib/filters'
 
-type ScheduleSearch = {
+type ScheduleSearch = ScheduleFilters & {
   week?: string
   day?: string
 }
+
 
 const isDay = (value: unknown): value is string =>
   typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
 
 export const Route = createFileRoute('/schedule')({
-  validateSearch: (search: Record<string, unknown>): ScheduleSearch => ({
+   validateSearch: (search: Record<string, unknown>): ScheduleSearch => ({
     week: isDay(search.week) ? weekStartOf(search.week) : undefined,
     day: isDay(search.day) ? search.day : undefined,
+    conf: isConference(search.conf) ? search.conf : undefined,
+    ranked: search.ranked === true ? true : undefined,
   }),
   component: SchedulePage,
 })
@@ -33,29 +41,45 @@ function SchedulePage() {
 
   const games = useQuery(gamesQuery(week, addDays(week, 7)))
 
-  if (games.isPending) return <p>Loading…</p>
-  if (games.isError) return <p>Couldn't load matches.</p>
+    let content: ReactNode
+  if (games.isPending) {
+    content = <ScheduleSkeleton />
+  } else if (games.isError) {
+    content = <LoadError onRetry={() => void games.refetch()} />
+  } else {
+    const weekGames = games.data.filter((game) => passesFilters(game, search))
+    const dayGames = weekGames
+      .filter((game) => easternDate(game.start_time) === day)
+      .sort((a, b) => a.start_time.localeCompare(b.start_time))
 
-    const dayGames = games.data
-    .filter((game) => easternDate(game.start_time) === day)
-    .sort((a, b) => a.start_time.localeCompare(b.start_time))
+    content = (
+      <>
+        <DayStrip week={week} day={day} games={weekGames} />
+        <FilterBar filters={search} />
+        <h2 className="mb-3 font-display text-2xl font-bold uppercase">
+          {formatDay(day, { month: 'long', day: 'numeric' })}
+        </h2>
+        {dayGames.length > 0 ? (
+          <div className="rounded-[3px] border border-line bg-surface">
+            {dayGames.map((game) => (
+              <MatchRow key={game.id} game={game} />
+            ))}
+          </div>
+        ) : (
+          <EmptyDay filtered={filtersActive(search)} />
+        )}
+      </>
+    )
+  }
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8">
       <WeekNav
         week={week}
         thisWeek={thisWeek}
-        hasTournament={games.data.some((game) => game.bracket_round !== null)}
+        hasTournament={games.data?.some((game) => game.bracket_round !== null) ?? false}
       />
-      <DayStrip week={week} day={day} games={games.data} />
-      <h2 className="mt-8 mb-3 font-display text-2xl font-bold uppercase">
-        {formatDay(day, { month: 'long', day: 'numeric' })}
-      </h2>
-      <div className="rounded-[3px] border border-line bg-surface">
-        {dayGames.map((game) => (
-          <MatchRow key={game.id} game={game} />
-        ))}
-      </div>
+      {content}
     </main>
   )
 }

@@ -26,7 +26,7 @@ export function WeekNav({ week, thisWeek, hasTournament }: WeekNavProps) {
 
   return (
     <nav aria-label="Week" className="mb-4 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-3">
-      <Link to="/schedule" search={{ week: prev }} className={`${side} -ml-2 justify-self-start`}>
+      <Link to="/schedule" from="/schedule" search={(s) => ({ ...s, week: prev, day: undefined })} className={`${side} -ml-2 justify-self-start`}>
         <span aria-hidden="true">‹</span>
         <span className="sr-only">Previous week, </span>
         {weekRange(prev)}
@@ -37,7 +37,7 @@ export function WeekNav({ week, thisWeek, hasTournament }: WeekNavProps) {
         </p>
         <p className="mt-1.5 min-h-4 whitespace-nowrap text-xs uppercase text-muted">{note}</p>
       </div>
-      <Link to="/schedule" search={{ week: next }} className={`${side} -mr-2 justify-self-end`}>
+      <Link to="/schedule" from="/schedule" search={(s) => ({ ...s, week: next, day: undefined })} className={`${side} -mr-2 justify-self-end`}>
         <span className="sr-only">Next week, </span>
         {weekRange(next)}
         <span aria-hidden="true">›</span>
