@@ -1,49 +1,68 @@
-# SideoutAnalytics 🏐
- 
-A stats site for NCAA Division I women's volleyball — scores, team ratings, match predictions, a bracket simulator, and an AI assistant you can ask questions in plain English.
- 
-It's a side project, but I'm running it like a client engagement: a fictional client, a [statement of work](docs/engagement.md) with measurable milestones, and [ADRs](docs/adr) for the big decisions.
- 
-## 🗺 The plan
- 
-- **Data pipeline** — polls the NCAA API at least hourly and flags when data is stale
-- **Ratings model** — has to beat a simple win-% baseline on a 2025 holdout, or the report says it didn't
-- **Public site + predictions** — no login, predictions posted before every match
-- **Tournament** — bracket simulated within minutes of the bracket coming out
-- **AI assistant** — answers from curated data views, shows the query it ran, and says so when it can't answer
-## 📍 Where it's at
- 
-Early. Working on the data pipeline.
- 
-- **Done:** API client with rate limiting and retries, raw response cache, season index, game fetcher, parsers, and a Postgres loader that's safe to rerun
-- **Next:** CLI, then hosting, scheduling, and monitoring
-Progress is tracked in [issues](https://github.com/ethanmetcalf-ye/SideoutAnalytics/issues).
- 
-## 🧠 A few design choices
- 
-- **The box score is the source of truth.** Play-by-play stats only count when they add back up to it.
-- **Store every raw count, calculate rates at query time**, so totals can't drift from the numbers they came from.
-- **Raw API responses stay on disk** (~888 MB a season), so a parser fix means re-parsing, not re-fetching.
-More in [docs/adr](docs/adr) and [docs/schema.md](docs/schema.md).
- 
-## 🧰 Stack
- 
-Python 3.13 (uv) · Postgres 17 · SQLAlchemy + Alembic · httpx · pydantic · pytest + ruff
- 
-## 🏃 Running it locally
- 
+# Sideout Analytics
+
+Scores, ratings and match predictions for NCAA Division I women's volleyball, at [sideoutanalytics.dev](https://sideoutanalytics.dev).
+
+The site isn't public yet. The data pipeline and the server it runs on are live; the web app is being built one feature at a time.
+
+## Current state
+
+Working and deployed:
+
+- A pipeline that pulls games, box scores and play-by-play from the NCAA API into Postgres. It polls hourly, saves the AVCA poll daily, and can backfill a full past season.
+- A FastAPI service, so far only health checks. `/health/freshness` reports when the last successful poll is more than two hours old.
+- One EC2 instance running Docker Compose: Caddy, Postgres, the API and a cron scheduler. Images are built in CI, pushed to GHCR and deployed on merge to `main` through GitHub OIDC and SSM. No SSH keys or AWS secrets live in the repo.
+- Nightly Postgres backups, errors reported to Sentry, and Healthchecks.io pings when a scheduled job fails or doesn't run.
+
+In progress:
+
+- The web app in `web/` (Vite, React, TypeScript, TanStack Router and Query, Tailwind). The scores page comes first.
+
+Planned, roughly in this order:
+
+1. Scores: a games endpoint and the scores page
+2. Ratings and predictions, published before each match and graded afterwards against a win-percentage baseline
+3. Ask: plain-English questions answered from curated SQL views, showing the query that was run
+4. AI features: an MCP server over the data, match previews grounded in the stats, explanations for each prediction, and tracing with LLM-judged evals
+
+Work is tracked in [issues](https://github.com/ethanmetcalf-ye/SideoutAnalytics/issues).
+
+## Design decisions
+
+- The box score is the source of truth. Play-by-play stats only count when they add up to it.
+- Raw counts are stored and rates are computed at query time, so a percentage can't drift from the numbers behind it.
+- Raw API responses are kept on disk (about 888 MB a season), so fixing a parser means re-parsing, not re-fetching.
+- Each feature is built as a vertical slice, page first. The page defines the shape of the data it needs, and the endpoint is written to match.
+
+The reasoning behind these is in [docs/adr](docs/adr). The schema is described in [docs/schema.md](docs/schema.md), and deploys and restores are in [docs/runbook](docs/runbook).
+
+## Stack
+
+- Backend: Python 3.13 (uv), FastAPI, Postgres 17, SQLAlchemy and Alembic, httpx, Pydantic, Typer
+- Frontend: Vite, React, TypeScript, TanStack Router and Query, Tailwind, Radix
+- Infrastructure: AWS EC2, Docker Compose, Caddy, GitHub Actions, GHCR, Sentry, Healthchecks.io
+
+## Running it locally
+
+Backend:
+
 ```bash
 uv sync
-cp .env.example .env           # fill in the DB_* values
-docker compose up -d --wait
+cp .env.example .env          # fill in DATA_DIRECTORY and the DB_* values
+docker compose up -d --wait   # local Postgres
 uv run alembic upgrade head
 uv run pytest
+uv run pipeline backfill --season 2025
+uv run fastapi dev src/sideout_analytics/api/main.py
 ```
- 
-## 📊 Data
- 
+
+Frontend:
+
+```bash
+cd web
+npm install
+npm run dev                   # http://localhost:5173
+```
+
+## Data
+
 From the unofficial NCAA API. Not affiliated with the NCAA.
- 
----
- 
-Questions or ideas? Open an issue. Volleyball and stats nerds welcome.
