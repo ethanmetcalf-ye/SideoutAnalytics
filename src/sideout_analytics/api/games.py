@@ -18,7 +18,11 @@ QUERY = """
 
         home_t.team_id AS home_id,
         home_t.team_name AS home_name,
-        coalesce(home_t.short_name, home_t.team_name) AS home_short_name,
+        -- A few small non-D1 schools have no name6Char. The page's chips fit 3-6
+        -- characters, so fall back to the first four letters (UT Tyler -> UTTY)
+        -- rather than the full name.
+        coalesce(home_t.short_name, upper(left(regexp_replace(home_t.team_name, '[^A-Za-z]', '', 'g'), 4)))
+            AS home_short_name,
         home_t.color AS home_color,
         home_conf.name AS home_conference,
         home_mt.rank_at_match AS home_rank,
@@ -31,7 +35,8 @@ QUERY = """
 
         away_t.team_id AS away_id,
         away_t.team_name AS away_name,
-        coalesce(away_t.short_name, away_t.team_name) AS away_short_name,
+        coalesce(away_t.short_name, upper(left(regexp_replace(away_t.team_name, '[^A-Za-z]', '', 'g'), 4)))
+            AS away_short_name,
         away_t.color AS away_color,
         away_conf.name AS away_conference,
         away_mt.rank_at_match AS away_rank,
