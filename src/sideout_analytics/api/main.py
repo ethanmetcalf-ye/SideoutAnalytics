@@ -2,12 +2,14 @@ import datetime as dt
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Annotated
 
 import psycopg
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
+from psycopg_pool import AsyncConnectionPool
 
-from ..db.loader import connect
+from ..db.loader import connect, make_url
 from ..db.tables import IngestStatus
 from ..observability import configure_observability
 from ..settings import get_settings
@@ -26,7 +28,48 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # settings. Both read them, so they come after the check above.
     configure_logging()
     configure_observability("api")
-    yield
+    # Opening doesn't wait for a connection, so the api still starts while the
+    # database is down; readiness reports it and requests wait up to the pool timeout.
+    async with open_pool(get_settings().database_url) as pool:
+        app.state.pool = pool
+        yield
+
+
+POOL_MAX_SIZE = 10
+# How long a request waits for a free connection, and how long one query may run.
+POOL_TIMEOUT_SECONDS = 5
+STATEMENT_TIMEOUT_SECONDS = 5
+
+
+def open_pool(database_url: str) -> AsyncConnectionPool:
+    """
+    the api's connection pool for DATABASE_URL, used as `async with`. Like
+    loader.connect: plain postgresql:// URL and autocommit, so a read never
+    leaves a transaction open.
+    """
+    url = make_url(database_url).set(drivername="postgresql")
+    options = f"-c statement_timeout={STATEMENT_TIMEOUT_SECONDS * 1000} -c TimeZone=UTC"
+    return AsyncConnectionPool(
+        url.render_as_string(hide_password=False),
+        min_size=1,
+        max_size=POOL_MAX_SIZE,
+        timeout=POOL_TIMEOUT_SECONDS,
+        kwargs={"autocommit": True, "options": options},
+        open=False,
+    )
+
+
+async def get_connection(request: Request) -> AsyncIterator[psycopg.AsyncConnection]:
+    """
+    a pooled connection for one request, returned to the pool when the
+    request finishes.
+    """
+    async with request.app.state.pool.connection() as connection:
+        yield connection
+
+
+# Endpoints take `connection: DatabaseConnection` to get one.
+DatabaseConnection = Annotated[psycopg.AsyncConnection, Depends(get_connection)]
 
 
 app = FastAPI(lifespan=lifespan)
@@ -97,3 +140,4 @@ def freshness_probe() -> JSONResponse:
         },
         status_code=200,
     )
+
