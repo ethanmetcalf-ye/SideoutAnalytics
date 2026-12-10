@@ -232,11 +232,14 @@ def upsert_team(cursor: psycopg.Cursor, team: parse.MatchTeam, season: int, scor
 
     cursor.execute(
         """
-        INSERT INTO team (seoname, team_name) VALUES (%s, %s)
-        ON CONFLICT (seoname) DO UPDATE SET team_name = EXCLUDED.team_name
+        INSERT INTO team (seoname, team_name, short_name, color) VALUES (%s, %s, %s, %s)
+        ON CONFLICT (seoname) DO UPDATE SET
+            team_name = EXCLUDED.team_name,
+            short_name = COALESCE(EXCLUDED.short_name, team.short_name),
+            color = COALESCE(EXCLUDED.color, team.color)
         RETURNING team_id
         """,
-        (team.seoname, team.team_name),
+        (team.seoname, team.team_name, team.short_name, team.color),
     )
     team_id = cursor.fetchone()[0]
 

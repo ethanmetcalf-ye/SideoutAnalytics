@@ -127,6 +127,8 @@ class MatchTeam(Record):
     sets_won: Annotated[int, Field(ge=0, le=3)] | None
     seed: PositiveInt | None
     rank_at_match: PositiveInt | None
+    short_name: str | None
+    color: str | None
 
 
 class SetScore(Record):
@@ -353,6 +355,8 @@ def parse_game_details(content: bytes) -> Match:
                 sets_won=blank_to_none(team["score"]),
                 seed=blank_to_none(team["seed"]),
                 rank_at_match=blank_to_none(team["teamRank"]),
+                short_name=blank_to_none(team["name6Char"]),
+                color=blank_to_none(team["color"]),
             )
             for team in contest["teams"]
         ]
