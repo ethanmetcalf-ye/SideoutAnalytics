@@ -1,6 +1,6 @@
 # ADR-006: The Assistant Reads Views Through a Read-Only Role
 
-**Status:** Proposed.
+**Status:** Accepted.
 
 ## Context
 
