@@ -87,7 +87,7 @@ export interface paths {
         /**
          * Latest Day
          * @description the last Eastern calendar day before another that has a match. The Schedule
-         *     page opens on it when the current week is empty.
+         *     page opens on it when no matches are left in the current week.
          */
         get: operations["latest_day_games_latest_day_get"];
         put?: never;

@@ -172,6 +172,6 @@ async def list_games(
 async def latest_day(connection: DatabaseConnection, before: dt.date) -> LatestDay:
     """
     the last Eastern calendar day before another that has a match. The Schedule
-    page opens on it when the current week is empty.
+    page opens on it when no matches are left in the current week.
     """
     return LatestDay(day=await fetch_latest_day(connection, before))
