@@ -64,6 +64,9 @@ Only to replace a lost or damaged database. This overwrites what is in it.
 1. Get the dump onto the server as above (presign on your Mac, `curl` on the server).
 2. Stop the writers: `docker compose stop scheduler api`.
 3. Restore: `docker compose exec -T postgres pg_restore -U <POSTGRES_USER> -d <POSTGRES_DB> --clean --if-exists --no-owner < /var/tmp/restore.dump`
+   On a new server, create the role before restoring, because dumps don't include roles:
+   `docker compose exec -T postgres psql -U <POSTGRES_USER> -d <POSTGRES_DB> -c 'CREATE ROLE sideout_readonly'`,
+   then set its password (`deploy.md`, Read-only role).
 4. Raw cache: on your Mac, `aws s3 sync <bucket>/cached_data ./cached_data`, then copy it
    to `/var/lib/docker/volumes/sideout_rawpipeline_data/_data` on the server (`rsync` or `scp`).
 5. Fix ownership, or the scheduler (uid 999, user `app`) can't write to the files:

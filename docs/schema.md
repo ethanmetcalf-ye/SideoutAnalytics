@@ -570,6 +570,24 @@ Model output, kept separate from facts. Rows are never updated.
 | home_win_probability | real | |
 | created_at | timestamptz | Counts only if before the match's `start_time` |
 
+## Views
+
+The `api` schema holds the views the AI assistant can read, as the
+`sideout_readonly` role (ADR-006). Column descriptions are `COMMENT`s in the
+migration, so the assistant reads the same text; `\d+ api.<view>` shows them.
+
+| View | One row per |
+| --- | --- |
+| `teams` | team per season, with division and conference |
+| `team_matches` | team per match |
+| `player_match_stats` | player per match, box score counts |
+| `poll_rankings` | ranked team per weekly poll |
+
+Play-by-play has no view yet, and neither does `team_set_stats`: its serving and
+sideout columns are NULL until reconciliation is built (decision 3).
+
+A migration that changes a column a view uses has to drop and recreate the view.
+
 ## Check constraints
 
 W1-05 implements these as `CHECK` constraints.

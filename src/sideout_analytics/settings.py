@@ -12,6 +12,8 @@ class Settings(BaseSettings):
 
     data_directory: Path
     database_url: str
+    # The sideout_readonly role's url, for SQL the assistant writes. Unset, the assistant can't run queries.
+    readonly_database_url: str | None = None
     ncaa_base_api_url: str = "https://ncaa-api.henrygd.me"
     log_level: typing.Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     useragent_id: str = "sideout-analytics/0.1 (+https://github.com/ethanmetcalf-ye/SideoutAnalytics)"
