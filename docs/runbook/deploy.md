@@ -23,6 +23,17 @@ On the server, the deploy runs as the owner of `/opt/sideout/app` (`ethan` today
 id "$(stat -c '%U' /opt/sideout/app)"
 ```
 
+## Read-only role
+
+The migration creates `sideout_readonly` without a login (ADR-006). Once per server, after the migration has run, set its password. `\password` prompts for it, so it stays out of the shell history:
+
+```sh
+cd /opt/sideout/app/deploy
+docker compose exec postgres psql -U <POSTGRES_USER> -d <POSTGRES_DB> -c 'ALTER ROLE sideout_readonly LOGIN' -c '\password sideout_readonly'
+```
+
+Then set `READONLY_DATABASE_URL` in `deploy/.env` and run `docker compose up -d api`.
+
 ## Image visibility
 
 The `sideoutanalytics` package is public, so the server pulls without logging in (the first deploy did). If it is ever made private, run `docker login ghcr.io` on the server as the owner of the clone with a `read:packages` token, or deploys fail on the pull. The old containers keep running, because the pull comes before `up`.

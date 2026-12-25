@@ -34,6 +34,8 @@ services:
   api:
     image: ghcr.io/ethanmetcalf-ye/sideoutanalytics:${APP_TAG:-latest}
     restart: unless-stopped
+    # one huge value in an assistant query restarts the api, not the server
+    mem_limit: 512m
     env_file: .env
     depends_on:
       migrate:
