@@ -127,6 +127,13 @@ def test_load_game_loads_match(database, ingest_run_id):
     assert counts["play_player"] > 0
 
 
+def test_load_game_loads_team_short_name_and_color(database, ingest_run_id):
+    load_game(database, fixture_game("6500656"), ingest_run_id)
+
+    row = database.execute("SELECT short_name, color FROM team WHERE seoname = 'nebraska'").fetchone()
+    assert row == ("NEB", "#C8102E")
+
+
 @pytest.mark.parametrize("game_id", ALL_GAMES)
 def test_load_game_twice_changes_no_counts(database, ingest_run_id, game_id):
     game = fixture_game(game_id)

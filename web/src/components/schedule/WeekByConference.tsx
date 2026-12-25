@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import type { GameSummary } from '../../api/types'
-import { CONFERENCES, passesFilters, type Conference } from '../../lib/filters'
+import { CONFERENCE_NAMES, CONFERENCES, passesFilters, type Conference } from '../../lib/filters'
 
 type WeekByConferenceProps = {
   games: GameSummary[]
@@ -26,12 +26,12 @@ export function WeekByConference({ games, active }: WeekByConferenceProps) {
               from="/schedule"
               search={(s) => ({ ...s, conf: selected ? undefined : conf })}
               aria-current={selected ? 'true' : undefined}
-              aria-label={`${conf}: ${count} ${count === 1 ? 'match' : 'matches'}`}
+              aria-label={`${CONFERENCE_NAMES[conf]}: ${count} ${count === 1 ? 'match' : 'matches'}`}
               className={`grid min-h-10 w-full grid-cols-[76px_1fr_24px] items-center gap-3 rounded-[2px] px-1 text-sm hover:bg-sunk ${
                 selected ? 'bg-sunk' : ''
               }`}
             >
-              <span className="font-medium text-ink">{conf}</span>
+              <span className="font-medium text-ink">{CONFERENCE_NAMES[conf]}</span>
               <span className="h-3 rounded-[1px] bg-line">
                 <span className="block h-full rounded-[1px] bg-ink" style={{ width: `${(count / max) * 100}%` }} />
               </span>

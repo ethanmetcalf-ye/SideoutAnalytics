@@ -8,6 +8,7 @@ import sys
 import psycopg
 import pydantic
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from sideout_analytics.api import main as api
@@ -24,6 +25,35 @@ class FakeConnection:
 
     def execute(self, query):
         assert query == "SELECT 1"
+
+
+class FakePool:
+    """
+    stands in for the api's AsyncConnectionPool so tests never connect.
+    """
+
+    def __init__(self):
+        self.closed = False
+        self.handed_out = []
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *exc_info):
+        self.closed = True
+
+    @contextlib.asynccontextmanager
+    async def connection(self):
+        connection = object()
+        self.handed_out.append(connection)
+        yield connection
+
+
+@pytest.fixture
+def fake_pool(monkeypatch) -> FakePool:
+    pool = FakePool()
+    monkeypatch.setattr(api, "open_pool", lambda database_url: pool)
+    return pool
 
 
 def fake_settings(monkeypatch) -> None:
@@ -95,7 +125,7 @@ def test_startup_fails_when_settings_are_missing(isolated_env) -> None:
         pass
 
 
-def test_startup_succeeds_when_settings_are_present(isolated_env, monkeypatch) -> None:
+def test_startup_succeeds_when_settings_are_present(isolated_env, monkeypatch, fake_pool) -> None:
     monkeypatch.setenv("DATA_DIRECTORY", str(isolated_env))
     monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://user:password@localhost/test")
 
@@ -236,7 +266,7 @@ def test_importing_the_app_and_the_cli_needs_no_settings(tmp_path) -> None:
     assert result.returncode == 0, result.stderr
 
 
-def test_lifespan_starts_logging_and_sentry_for_the_api(monkeypatch, isolated_env) -> None:
+def test_lifespan_starts_logging_and_sentry_for_the_api(monkeypatch, isolated_env, fake_pool) -> None:
     monkeypatch.setenv("DATA_DIRECTORY", "./data")
     monkeypatch.setenv("DATABASE_URL", "postgresql://user:password@localhost:5432/testdb")
     started = []
@@ -256,3 +286,50 @@ def test_nothing_starts_when_settings_are_missing(monkeypatch, isolated_env) -> 
         pass
 
     assert started == []
+
+
+def test_open_pool_uses_plain_url_autocommit_and_timeouts(monkeypatch) -> None:
+    calls = []
+    monkeypatch.setattr(api, "AsyncConnectionPool", lambda *args, **kwargs: calls.append((args, kwargs)))
+
+    api.open_pool("postgresql+psycopg://user:password@localhost/test")
+
+    assert calls == [
+        (
+            ("postgresql://user:password@localhost/test",),
+            {
+                "min_size": 1,
+                "max_size": api.POOL_MAX_SIZE,
+                "timeout": api.POOL_TIMEOUT_SECONDS,
+                "kwargs": {"autocommit": True, "options": "-c statement_timeout=5000 -c TimeZone=UTC"},
+                "open": False,
+            },
+        )
+    ]
+
+
+def test_lifespan_opens_the_pool_and_closes_it_on_shutdown(monkeypatch, isolated_env, fake_pool) -> None:
+    monkeypatch.setenv("DATA_DIRECTORY", "./data")
+    monkeypatch.setenv("DATABASE_URL", "postgresql://user:password@localhost:5432/testdb")
+
+    with TestClient(api.app):
+        assert api.app.state.pool is fake_pool
+        assert fake_pool.closed is False
+
+    assert fake_pool.closed is True
+
+
+def test_database_connection_comes_from_the_pool(fake_pool) -> None:
+    app = FastAPI()
+    app.state.pool = fake_pool
+    seen = []
+
+    @app.get("/probe")
+    async def probe(connection: api.DatabaseConnection) -> dict:
+        seen.append(connection)
+        return {}
+
+    TestClient(app).get("/probe")
+
+    assert seen == fake_pool.handed_out
+    assert len(seen) == 1
