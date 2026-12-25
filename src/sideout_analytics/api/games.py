@@ -7,6 +7,22 @@ from psycopg.rows import dict_row
 from .schema import GameSummary, GameTeam
 
 QUERY = """
+    -- each team's wins and losses in the season before each of its matches
+    WITH record AS (
+        SELECT
+            mt.match_id,
+            mt.team_id,
+            count(*) FILTER (WHERE mt.is_winner) OVER earlier AS wins,
+            count(*) FILTER (WHERE NOT mt.is_winner) OVER earlier AS losses
+        FROM match_team AS mt
+        INNER JOIN match AS m
+            ON m.match_id = mt.match_id
+        WINDOW earlier AS (
+            PARTITION BY mt.team_id, m.season
+            ORDER BY m.start_time, m.match_id
+            ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+        )
+    )
     SELECT
         m.match_id,
         m.state,
@@ -29,9 +45,8 @@ QUERY = """
         home_mt.seed AS home_seed,
         home_mt.sets_won AS home_sets_won,
         home_mt.is_winner AS home_is_winner,
-        -- TODO(human): the home team's record going into this match
-        0 AS home_wins,
-        0 AS home_losses,
+        home_record.wins AS home_wins,
+        home_record.losses AS home_losses,
 
         away_t.team_id AS away_id,
         away_t.team_name AS away_name,
@@ -43,8 +58,8 @@ QUERY = """
         away_mt.seed AS away_seed,
         away_mt.sets_won AS away_sets_won,
         away_mt.is_winner AS away_is_winner,
-        0 AS away_wins,
-        0 AS away_losses,
+        away_record.wins AS away_wins,
+        away_record.losses AS away_losses,
 
         (
             SELECT coalesce(
@@ -83,8 +98,16 @@ QUERY = """
         AND away_ts.season = m.season
     LEFT JOIN conference AS away_conf
         ON away_conf.conference_id = away_ts.conference_id
+    INNER JOIN record AS home_record
+        ON home_record.match_id = m.match_id
+        AND home_record.team_id = home_mt.team_id
+    INNER JOIN record AS away_record
+        ON away_record.match_id = m.match_id
+        AND away_record.team_id = away_mt.team_id
     WHERE (m.start_time AT TIME ZONE 'America/New_York')::date >= %(from_day)s
         AND (m.start_time AT TIME ZONE 'America/New_York')::date < %(to_day)s
+        AND (%(conference)s::text IS NULL OR %(conference)s IN (home_conf.name, away_conf.name))
+        AND (%(team)s::bigint IS NULL OR %(team)s IN (home_mt.team_id, away_mt.team_id))
     ORDER BY m.start_time, m.match_id
 """
 
@@ -108,13 +131,19 @@ def _team(row: dict[str, Any], side: Literal["home", "away"]) -> GameTeam:
     )
 
 
-async def fetch_games(connection: psycopg.AsyncConnection, from_day: dt.date, to_day: dt.date) -> list[GameSummary]:
+async def fetch_games(
+    connection: psycopg.AsyncConnection,
+    from_day: dt.date,
+    to_day: dt.date,
+    conference: str | None = None,
+    team: int | None = None,
+) -> list[GameSummary]:
     """
     games whose start falls on an Eastern calendar day from from_day up to,
-    not including, to_day, in start order.
+    not including, to_day, in start order. conference and team match either side.
     """
     async with connection.cursor(row_factory=dict_row) as cursor:
-        await cursor.execute(QUERY, {"from_day": from_day, "to_day": to_day})
+        await cursor.execute(QUERY, {"from_day": from_day, "to_day": to_day, "conference": conference, "team": team})
         rows = await cursor.fetchall()
 
     return [

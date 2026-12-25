@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from typing import Annotated
 
 import psycopg
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from psycopg_pool import AsyncConnectionPool
 
@@ -14,6 +14,8 @@ from ..db.tables import IngestStatus
 from ..observability import configure_observability
 from ..settings import get_settings
 from ..structlogconfig import configure_logging
+from .games import fetch_games
+from .schema import GameSummary
 
 logger = logging.getLogger(__name__)
 
@@ -141,3 +143,24 @@ def freshness_probe() -> JSONResponse:
         status_code=200,
     )
 
+
+# A page shows a week. The cap stops one request from reading a whole season.
+MAX_GAMES_DAYS = 31
+
+
+@app.get("/games")
+async def list_games(
+    connection: DatabaseConnection,
+    from_day: Annotated[dt.date, Query(alias="from")],
+    to_day: Annotated[dt.date, Query(alias="to")],
+    conference: str | None = None,
+    team: int | None = None,
+) -> list[GameSummary]:
+    """
+    the games from one Eastern calendar day up to, not including, another,
+    in start order. The date range is the pagination. conference is a slug
+    (big-ten), and it and team match either side.
+    """
+    if not 0 < (to_day - from_day).days <= MAX_GAMES_DAYS:
+        raise HTTPException(422, f"to must be 1 to {MAX_GAMES_DAYS} days after from")
+    return await fetch_games(connection, from_day, to_day, conference, team)
