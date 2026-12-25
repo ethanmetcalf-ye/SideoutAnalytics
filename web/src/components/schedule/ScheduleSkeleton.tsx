@@ -15,7 +15,10 @@ export function ScheduleSkeleton() {
       <div className={`${block} mt-8 mb-3 h-7 w-40`} />
       <div className="rounded-[3px] border border-line bg-surface">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="grid grid-cols-[72px_minmax(0,1fr)] gap-3 border-b border-line px-3 py-4 last:border-b-0 sm:px-5">
+          <div
+            key={i}
+            className="grid grid-cols-[72px_minmax(0,1fr)] gap-3 border-b border-line px-3 py-4 last:border-b-0 sm:px-5"
+          >
             <span className={`${block} h-3 w-14`} />
             <div className="space-y-2.5">
               <span className={`${block} block h-4 w-3/5`} />

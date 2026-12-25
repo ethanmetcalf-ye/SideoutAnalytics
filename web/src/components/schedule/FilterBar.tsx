@@ -33,8 +33,13 @@ export function FilterBar({ filters }: { filters: ScheduleFilters }) {
         onClick={() => void navigate({ search: (prev) => ({ ...prev, ranked: ranked ? undefined : true }) })}
         className="mb-2 inline-flex min-h-9 items-center gap-2 text-xs uppercase text-ink"
       >
-        <span aria-hidden="true" className={`relative h-5 w-9 shrink-0 rounded-full ${ranked ? 'bg-ink' : 'bg-line-strong'}`}>
-          <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-surface shadow-sm transition-all ${ranked ? 'left-[18px]' : 'left-0.5'}`} />
+        <span
+          aria-hidden="true"
+          className={`relative h-5 w-9 shrink-0 rounded-full ${ranked ? 'bg-ink' : 'bg-line-strong'}`}
+        >
+          <span
+            className={`absolute top-0.5 h-4 w-4 rounded-full bg-surface shadow-sm transition-all ${ranked ? 'left-[18px]' : 'left-0.5'}`}
+          />
         </span>
         Ranked vs ranked
       </button>

@@ -52,7 +52,9 @@ export function DayStrip({ week, day, games }: DayStripProps) {
                     <span key={game.id} className={`w-1.5 rounded-[1px] ${barClass(game, selected)}`} />
                   ))
                 ) : (
-                  <span className={`font-mono text-xs leading-none ${anyLive ? (selected ? 'text-[#ff6b6b]' : 'text-live') : ''}`}>
+                  <span
+                    className={`font-mono text-xs leading-none ${anyLive ? (selected ? 'text-[#ff6b6b]' : 'text-live') : ''}`}
+                  >
                     {count}
                   </span>
                 )}
@@ -63,9 +65,18 @@ export function DayStrip({ week, day, games }: DayStripProps) {
         })}
       </div>
       <div aria-hidden="true" className="mb-6 flex flex-wrap gap-x-5 gap-y-1 text-xs uppercase text-muted">
-        <span className="inline-flex items-center gap-1.5"><span className="h-3 w-1.5 rounded-[1px] bg-ink" />Final</span>
-        <span className="inline-flex items-center gap-1.5"><span className="h-3 w-1.5 rounded-[1px] bg-live" />Live</span>
-        <span className="inline-flex items-center gap-1.5"><span className="h-3 w-1.5 rounded-[1px] border border-ink" />Upcoming</span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-3 w-1.5 rounded-[1px] bg-ink" />
+          Final
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-3 w-1.5 rounded-[1px] bg-live" />
+          Live
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-3 w-1.5 rounded-[1px] border border-ink" />
+          Upcoming
+        </span>
       </div>
     </>
   )

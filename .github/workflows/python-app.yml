@@ -1,4 +1,4 @@
-# This workflow will create a Postgres container, install Python dependencies, run tests and lint with a single version of Python
+# test: the Python side, against a Postgres container. web: the web app.
 
 name: Sideout Analytics CI
 
@@ -55,3 +55,42 @@ jobs:
           TEST_DATABASE_URL: postgresql+psycopg://ci:ci_password@localhost:5432/sideout_test
           REQUIRE_TEST_DB: 1
         run: uv run pytest
+
+  web:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: web
+
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@v7
+
+      # the same major version as web/Dockerfile
+      - name: Set up Node
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run linter and formatter check
+        run: npm run lint && npm run format:check
+
+      - name: Run tests
+        run: npm test
+
+      - name: Type-check and build
+        run: npm run build
+
+      # the types come from the api's schema, so this step needs Python too
+      - name: Set up uv and python
+        uses: astral-sh/setup-uv@v10.3.3
+        with:
+          enable-cache: true
+
+      - name: Check that the generated API types are current
+        run: npm run api:types && git diff --exit-code src/api/schema.gen.ts

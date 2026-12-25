@@ -38,7 +38,9 @@ export function RankedShowdowns({ games }: { games: GameSummary[] }) {
                     <span className="font-mono text-xs font-medium text-muted">{standing(game.home)}</span>{' '}
                     {game.home.short_name}
                   </span>
-                  <span className={`whitespace-nowrap font-mono text-xs ${game.state === 'live' ? 'text-live' : 'text-ink'}`}>
+                  <span
+                    className={`whitespace-nowrap font-mono text-xs ${game.state === 'live' ? 'text-live' : 'text-ink'}`}
+                  >
                     {result(game)}
                   </span>
                 </Link>
