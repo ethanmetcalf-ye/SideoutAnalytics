@@ -18,3 +18,18 @@ export function standing(team: GameTeam): string | null {
   if (team.seed !== null) return `(${team.seed})`
   return null
 }
+
+const ROUND_NAMES: Record<string, string> = {
+  '1': 'First round',
+  '2': 'Second round',
+  '3': 'Regional semifinal',
+  '4': 'Regional final',
+  '5': 'Semifinal',
+  '6': 'Final',
+}
+
+// The API's NCAA tournament round ('1' to '6') as a name, null outside the tournament.
+export function roundLabel(game: GameSummary): string | null {
+  if (game.bracket_round === null) return null
+  return ROUND_NAMES[game.bracket_round] ?? `Round ${game.bracket_round}`
+}

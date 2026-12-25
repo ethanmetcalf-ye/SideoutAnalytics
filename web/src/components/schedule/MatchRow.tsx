@@ -1,5 +1,5 @@
 import type { GameSummary } from '../../api/types'
-import { standing, startTimeLabel } from '../../lib/format'
+import { roundLabel, standing, startTimeLabel } from '../../lib/format'
 import { TeamChip } from './TeamChip'
 
 function statusLabel(game: GameSummary): string {
@@ -19,7 +19,7 @@ export function MatchRow({ game }: { game: GameSummary }) {
     <div className="grid grid-cols-[72px_minmax(0,1fr)] items-center gap-3 border-b border-line px-3 py-3.5 last:border-b-0 sm:grid-cols-[88px_minmax(0,1fr)_150px] sm:gap-5 sm:px-5">
       <div className="text-xs uppercase">
         <span className={game.state === 'live' ? 'text-live' : 'text-ink'}>{statusLabel(game)}</span>
-        {game.bracket_round && <span className="mt-1 block text-muted">{game.bracket_round}</span>}
+        {roundLabel(game) && <span className="mt-1 block text-muted">{roundLabel(game)}</span>}
       </div>
 
       <table className="w-full min-w-0 table-fixed text-sm">
