@@ -1,5 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { CONFERENCES, type ScheduleFilters } from '../../lib/filters'
+import { CONFERENCE_NAMES, CONFERENCES, type ScheduleFilters } from '../../lib/filters'
 
 export function FilterBar({ filters }: { filters: ScheduleFilters }) {
   const navigate = useNavigate({ from: '/schedule' })
@@ -21,7 +21,7 @@ export function FilterBar({ filters }: { filters: ScheduleFilters }) {
                 active ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink'
               }`}
             >
-              {conf ?? 'All'}
+              {conf ? CONFERENCE_NAMES[conf] : 'All'}
             </Link>
           )
         })}

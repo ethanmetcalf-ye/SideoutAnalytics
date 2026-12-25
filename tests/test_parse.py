@@ -184,6 +184,16 @@ def test_parse_game_details_non_ncaa_team_is_other():
     assert (away.seoname, away.division) == ("mississippi-val", Division.D1)
 
 
+@pytest.mark.parametrize("color", ["", None])
+def test_parse_game_details_blank_color_is_none(color):
+    details = json.loads(details_fixture("6500656"))
+    details["contests"][0]["teams"][0]["color"] = color
+
+    match = parse_game_details(json.dumps(details).encode())
+
+    assert [team.color for team in match.teams].count(None) == 1
+
+
 def test_parse_game_details_unknown_division_raises():
     details = json.loads(details_fixture("6625808"))
     details["contests"][0]["teams"][0]["divisionName"] = "d4"

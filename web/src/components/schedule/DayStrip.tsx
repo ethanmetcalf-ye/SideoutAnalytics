@@ -14,6 +14,9 @@ function barClass(game: GameSummary, selected: boolean): string {
   return 'h-3 border border-current'
 }
 
+// As many bars as fit a day on a phone. A busy Friday has over 200 matches.
+const MAX_BARS = 5
+
 export function DayStrip({ week, day, games }: DayStripProps) {
   const days = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(week, i))
 
@@ -24,6 +27,7 @@ export function DayStrip({ week, day, games }: DayStripProps) {
           const dayGames = games.filter((game) => easternDate(game.start_time) === d)
           const selected = d === day
           const count = dayGames.length
+          const anyLive = dayGames.some((game) => game.state === 'live')
           return (
             <Link
               key={d}
@@ -43,9 +47,15 @@ export function DayStrip({ week, day, games }: DayStripProps) {
                 {formatDay(d, { day: 'numeric' })}
               </span>
               <span aria-hidden="true" className="mt-2.5 flex h-4 items-end justify-center gap-[3px]">
-                {dayGames.map((game) => (
-                  <span key={game.id} className={`w-1.5 rounded-[1px] ${barClass(game, selected)}`} />
-                ))}
+                {count <= MAX_BARS ? (
+                  dayGames.map((game) => (
+                    <span key={game.id} className={`w-1.5 rounded-[1px] ${barClass(game, selected)}`} />
+                  ))
+                ) : (
+                  <span className={`font-mono text-xs leading-none ${anyLive ? (selected ? 'text-[#ff6b6b]' : 'text-live') : ''}`}>
+                    {count}
+                  </span>
+                )}
                 {count === 0 && <span className="text-xs leading-none">–</span>}
               </span>
             </Link>
