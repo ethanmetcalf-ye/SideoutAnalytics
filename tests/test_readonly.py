@@ -1,7 +1,9 @@
 import os
 import pathlib
+import re
 import subprocess
 import sys
+import time
 import uuid
 
 import psycopg
@@ -144,6 +146,37 @@ def test_run_query_times_out(reader_url) -> None:
             run_query(reader_url, query, timeout_seconds=1)
 
 
+def test_run_query_has_one_deadline(reader_url) -> None:
+    """
+    a slow query can't get a fresh timeout with every batch, or turn it off
+    in its first rows.
+    """
+    started = time.monotonic()
+    with pytest.raises(psycopg.errors.QueryCanceled):
+        run_query(
+            reader_url,
+            "SELECT set_config('statement_timeout', '0', false), pg_sleep(0.05) FROM generate_series(1, 200)",
+            timeout_seconds=1,
+        )
+    assert time.monotonic() - started < 3
+
+
+def test_run_query_caps_size(reader_url) -> None:
+    result = run_query(reader_url, "SELECT repeat('x', 40) FROM generate_series(1, 5)", max_characters=100)
+    assert len(result.rows) == 2
+    assert result.truncated
+
+
+def test_run_query_refuses_a_superuser(migrated_database) -> None:
+    with pytest.raises(ValueError, match="superuser"):
+        run_query(migrated_database[0], "SELECT 1")
+
+
+def test_role_has_a_connection_limit(reader_url) -> None:
+    result = run_query(reader_url, "SELECT rolconnlimit FROM pg_roles WHERE rolname = 'sideout_readonly'")
+    assert result.rows == [(5,)]
+
+
 def test_run_query_releases_advisory_locks(reader_url) -> None:
     """
     a query that takes a lock can't keep it, or it could block the pipeline.
@@ -196,3 +229,23 @@ def test_views_return_loaded_games(migrated_database) -> None:
     assert is_winner == (sets_won > sets_lost)
     for view, expected in (("teams", 2), ("player_match_stats", lines), ("poll_rankings", 1)):
         assert run_query(reader_url, f"SELECT count(*) FROM {view}").rows == [(expected,)]  # noqa: S608
+
+    assert bracket_round is not None and (team_rank, opponent_rank) == (None, None)
+    # the formulas in the comments, against the same sums done in Python
+    for column, numerator, denominator in (
+        ("attack_attempts", "sum(kills) - sum(attack_errors)", "sum(attack_attempts)"),
+        ("sets_played", "sum(kills)", "sum(sets_played)"),
+    ):
+        comment = run_query(
+            reader_url,
+            f"""
+            SELECT col_description(attrelid, attnum) FROM pg_attribute
+            WHERE attrelid = 'player_match_stats'::regclass AND attname = '{column}'
+            """,  # noqa: S608
+        ).rows[0][0]
+        formula = re.search(r"sum\(.+, 0\)", comment).group()
+        rate, top, bottom = run_query(
+            reader_url,
+            f"SELECT {formula}, {numerator}, {denominator} FROM player_match_stats",  # noqa: S608
+        ).rows[0]
+        assert float(rate) == pytest.approx(top / bottom)

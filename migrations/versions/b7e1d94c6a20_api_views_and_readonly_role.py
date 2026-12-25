@@ -70,7 +70,7 @@ INNER JOIN public.team AS t ON t.team_id = b.team_id
 INNER JOIN public.player AS p ON p.player_id = b.player_id;
 
 COMMENT ON VIEW api.player_match_stats IS
-    'One row per player per match, from the box score. Sum the counts before calculating a rate.';
+    'One row per player per match, from the box score. Counts are integers: sum them, then cast to numeric before dividing, or the result is cut to a whole number.';
 COMMENT ON COLUMN api.player_match_stats.season IS 'Starting year of the season.';
 COMMENT ON COLUMN api.player_match_stats.match_id IS 'Joins to match_id in the other views.';
 COMMENT ON COLUMN api.player_match_stats.match_date IS 'Eastern calendar day the match started.';
@@ -81,11 +81,12 @@ COMMENT ON COLUMN api.player_match_stats.player_id IS
 COMMENT ON COLUMN api.player_match_stats.player_name IS 'First and last name. Not unique.';
 COMMENT ON COLUMN api.player_match_stats.position IS 'Position in this match. NULL when not listed.';
 COMMENT ON COLUMN api.player_match_stats.started IS 'Whether the player started.';
-COMMENT ON COLUMN api.player_match_stats.sets_played IS 'Divide by the sum of this for per-set averages.';
+COMMENT ON COLUMN api.player_match_stats.sets_played IS 
+    'Sets the player played in. Kills per set, and the same for other counts: sum(kills)::numeric / nullif(sum(sets_played), 0)';
 COMMENT ON COLUMN api.player_match_stats.kills IS 'Kills.';
 COMMENT ON COLUMN api.player_match_stats.attack_errors IS 'Attack errors.';
 COMMENT ON COLUMN api.player_match_stats.attack_attempts IS
-    'Attack attempts. Hitting percentage is (kills - attack_errors) / attack_attempts.';
+    'Attack attempts. Hitting percentage: sum(kills - attack_errors)::numeric / nullif(sum(attack_attempts), 0)';
 COMMENT ON COLUMN api.player_match_stats.assists IS 'Assists.';
 COMMENT ON COLUMN api.player_match_stats.aces IS 'Service aces.';
 COMMENT ON COLUMN api.player_match_stats.serve_errors IS 'Service errors.';
@@ -171,12 +172,13 @@ COMMENT ON COLUMN api.team_matches.team_id IS 'The team this row is about. Joins
 COMMENT ON COLUMN api.team_matches.team_name IS 'The team this row is about.';
 COMMENT ON COLUMN api.team_matches.is_home IS
     'Whether the team is the designated home team. One team is even at a neutral site, and the data does not say which sites are neutral.';
-COMMENT ON COLUMN api.team_matches.team_rank IS 'The team''s national rank at the time of the match. NULL if unranked.';
+COMMENT ON COLUMN api.team_matches.team_rank IS
+    'The team''s national rank at the time of the match. NULL if unranked, and always NULL in NCAA tournament matches (bracket_round is not NULL), where it does not mean unranked: use team_seed, or poll_rankings for the last poll.';
 COMMENT ON COLUMN api.team_matches.team_seed IS 'The team''s tournament seed. NULL if it has none.';
 COMMENT ON COLUMN api.team_matches.opponent_id IS 'The other team''s team_id.';
 COMMENT ON COLUMN api.team_matches.opponent_name IS 'The other team.';
 COMMENT ON COLUMN api.team_matches.opponent_rank IS
-    'The opponent''s national rank at the time of the match. NULL if unranked.';
+    'The opponent''s national rank at the time of the match. NULL if unranked, and always NULL in NCAA tournament matches (bracket_round is not NULL), where it does not mean unranked: use opponent_seed, or poll_rankings for the last poll.';
 COMMENT ON COLUMN api.team_matches.opponent_seed IS 'The opponent''s tournament seed. NULL if it has none.';
 COMMENT ON COLUMN api.team_matches.is_winner IS 'Whether the team won. NULL until the match is final.';
 COMMENT ON COLUMN api.team_matches.sets_won IS 'Sets the team won. NULL if the match has not started.';
@@ -206,6 +208,8 @@ def upgrade() -> None:
     for view in VIEWS:
         op.execute(view)
     op.execute(CREATE_ROLE)
+    # so a burst of questions can't use up the connections the pipeline needs
+    op.execute("ALTER ROLE sideout_readonly CONNECTION LIMIT 5")
     op.execute("GRANT USAGE ON SCHEMA api TO sideout_readonly")
     op.execute("GRANT SELECT ON ALL TABLES IN SCHEMA api TO sideout_readonly")
 
