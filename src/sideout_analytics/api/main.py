@@ -14,8 +14,8 @@ from ..db.tables import IngestStatus
 from ..observability import configure_observability
 from ..settings import get_settings
 from ..structlogconfig import configure_logging
-from .games import fetch_games
-from .schema import GameSummary
+from .games import fetch_games, fetch_latest_day
+from .schema import GameSummary, LatestDay
 
 logger = logging.getLogger(__name__)
 
@@ -166,3 +166,12 @@ async def list_games(
     if not 0 < (to_day - from_day).days <= MAX_GAMES_DAYS:
         raise HTTPException(422, f"to must be 1 to {MAX_GAMES_DAYS} days after from")
     return await fetch_games(connection, from_day, to_day, conference, team)
+
+
+@app.get("/games/latest-day")
+async def latest_day(connection: DatabaseConnection, before: dt.date) -> LatestDay:
+    """
+    the last Eastern calendar day before another that has a match. The Schedule
+    page opens on it when the current week is empty.
+    """
+    return LatestDay(day=await fetch_latest_day(connection, before))

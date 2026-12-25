@@ -8,6 +8,13 @@ const easternFormat = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 })
 
+// A real calendar day, not just the right shape: 2026-13-01 and 2026-02-31 fail the round trip.
+export function isDay(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const time = Date.parse(`${value}T00:00:00Z`)
+  return !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === value
+}
+
 // The Eastern calendar day an instant falls on.
 export function easternDate(instant: string | Date): string {
   return easternFormat.format(new Date(instant))
@@ -26,10 +33,14 @@ export function weekStartOf(day: string): string {
   return addDays(day, -weekday)
 }
 
+// The day the page opens on: today, or the latest day with a match when this
+// week has none. latest is the last match day before next week starts.
+export function openingDay(today: string, latest: string | null | undefined): string {
+  return latest && weekStartOf(latest) < weekStartOf(today) ? latest : today
+}
+
 // Formats a 'YYYY-MM-DD' day for display, e.g. { weekday: 'short' } -> 'Sun'.
 // The day is read at UTC midnight and formatted in UTC, so it can't shift.
 export function formatDay(day: string, options: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat('en-US', { ...options, timeZone: 'UTC' }).format(
-    new Date(`${day}T00:00:00Z`),
-  )
+  return new Intl.DateTimeFormat('en-US', { ...options, timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`))
 }

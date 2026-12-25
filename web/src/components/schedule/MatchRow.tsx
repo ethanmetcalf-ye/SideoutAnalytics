@@ -49,7 +49,9 @@ export function MatchRow({ game }: { game: GameSummary }) {
             return (
               <tr key={side}>
                 <td className="py-1">
-                  <span className={`flex min-w-0 items-center gap-2.5 ${lost ? 'text-muted' : 'font-semibold text-ink'}`}>
+                  <span
+                    className={`flex min-w-0 items-center gap-2.5 ${lost ? 'text-muted' : 'font-semibold text-ink'}`}
+                  >
                     <TeamChip team={team} />
                     <span className="truncate text-[15px]">
                       {standing(team) && (
@@ -75,7 +77,9 @@ export function MatchRow({ game }: { game: GameSummary }) {
                         </td>
                       )
                     })}
-                    <td className={`w-12 py-1 text-right font-mono text-base ${lost ? 'text-muted' : 'font-semibold text-ink'}`}>
+                    <td
+                      className={`w-12 py-1 text-right font-mono text-base ${lost ? 'text-muted' : 'font-semibold text-ink'}`}
+                    >
                       {team.sets_won}
                     </td>
                   </>

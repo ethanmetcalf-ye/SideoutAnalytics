@@ -2,9 +2,7 @@ import type { GameTeam } from '../../api/types'
 import { chipTextColor } from '../../lib/colors'
 
 export function TeamChip({ team }: { team: GameTeam }) {
-  const style = team.color
-    ? { backgroundColor: team.color, color: chipTextColor(team.color) }
-    : undefined
+  const style = team.color ? { backgroundColor: team.color, color: chipTextColor(team.color) } : undefined
 
   return (
     <span

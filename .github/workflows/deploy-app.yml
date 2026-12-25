@@ -64,6 +64,29 @@ jobs:
             cache-from: type=gha
             cache-to: type=gha,mode=max
 
+      # same package as the app, told apart by tag: a new ghcr package starts private and the server pulls without a login
+      - name: set web image meta data
+        id: webmeta
+        uses: docker/metadata-action@v5
+        with:
+            images: ghcr.io/ethanmetcalf-ye/sideoutanalytics
+            tags: |
+              type=sha,format=long,prefix=web-sha-
+              type=raw,value=web-latest
+
+      - name: build and push web image
+        uses: docker/build-push-action@v6
+        with:
+            context: .
+            file: web/Dockerfile
+            push: true
+            platforms: linux/arm64
+            tags: ${{ steps.webmeta.outputs.tags }}
+            labels: ${{ steps.webmeta.outputs.labels }}
+            # its own scope, or the two builds overwrite each other's cache
+            cache-from: type=gha,scope=web
+            cache-to: type=gha,mode=max,scope=web
+
   deploy:
     needs: publish
     runs-on: ubuntu-24.04-arm
@@ -97,16 +120,18 @@ jobs:
           git checkout -q --detach "$SHA"
           cd deploy
           export APP_TAG="sha-$SHA"
-          # only the app image: a plain pull picks up upstream rebuilds of the pinned postgres and caddy tags and recreates them
-          docker compose pull migrate api scheduler
+          # only our images: a plain pull picks up upstream rebuilds of the pinned postgres tag and recreates it
+          docker compose pull migrate api scheduler caddy
           # name the long-running services: --wait can count the one-shot migrate exiting as a failure.
           # postgres and migrate still start first through depends_on.
           docker compose up -d --wait api scheduler caddy
           docker compose ps --format '{{.Service}} {{.Image}}'
-          for service in api scheduler; do
+          for service in api scheduler caddy; do
+              tag=$APP_TAG
+              if [ "$service" = caddy ]; then tag="web-$APP_TAG"; fi
               image=$(docker compose ps --format '{{.Image}}' "$service")
-              if [ "$image" != "ghcr.io/ethanmetcalf-ye/sideoutanalytics:$APP_TAG" ]; then
-                  echo "$service runs $image, not $APP_TAG" >&2
+              if [ "$image" != "ghcr.io/ethanmetcalf-ye/sideoutanalytics:$tag" ]; then
+                  echo "$service runs $image, not $tag" >&2
                   exit 1
               fi
           done

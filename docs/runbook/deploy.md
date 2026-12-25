@@ -2,8 +2,8 @@
 
 `.github/workflows/deploy-app.yml` deploys every commit on `main` that passes CI:
 
-1. `publish` builds the arm64 image and pushes it to `ghcr.io/ethanmetcalf-ye/sideoutanalytics` as `sha-<commit>` and `latest`.
-2. `deploy` assumes `AWS_DEPLOY_ROLE_ARN` through GitHub OIDC and sends an SSM Run Command to `EC2_INSTANCE_ID`. As the user that owns the clone, the server checks out the commit in `/opt/sideout/app` and runs `docker compose pull migrate api scheduler` and `docker compose up -d --wait api scheduler caddy` in `deploy/` with `APP_TAG=sha-<commit>`. It fails unless `api` and `scheduler` end up on that image.
+1. `publish` builds two arm64 images and pushes them to `ghcr.io/ethanmetcalf-ye/sideoutanalytics`: the app as `sha-<commit>` and `latest`, and Caddy with the web build and the Caddyfile (`web/Dockerfile`) as `web-sha-<commit>` and `web-latest`.
+2. `deploy` assumes `AWS_DEPLOY_ROLE_ARN` through GitHub OIDC and sends an SSM Run Command to `EC2_INSTANCE_ID`. As the user that owns the clone, the server checks out the commit in `/opt/sideout/app` and runs `docker compose pull migrate api scheduler caddy` and `docker compose up -d --wait api scheduler caddy` in `deploy/` with `APP_TAG=sha-<commit>`. It fails unless `api`, `scheduler` and `caddy` end up on that commit's images.
 
 One run at a time (publish and deploy together). A run that is waiting is replaced by a newer one, not queued behind it, so only the newest commit gets deployed. Run it by hand from the Actions tab (Run workflow, branch `main`).
 
@@ -46,7 +46,7 @@ cd /opt/sideout/app/deploy && docker compose images
 
 ## Rollback
 
-Every deployed commit's image stays in GHCR as `sha-<commit>`, so rolling back rebuilds nothing. Find the last good SHA in the Actions history (the deploy run's `deploy $SHA` comment) or in the package's tag list.
+Every deployed commit's images stay in GHCR as `sha-<commit>` and `web-sha-<commit>`, so rolling back rebuilds nothing. Find the last good SHA in the Actions history (the deploy run's `deploy $SHA` comment) or in the package's tag list.
 
 ### 1. Check for a migration
 
@@ -81,10 +81,10 @@ docker compose up -d --wait api scheduler caddy    # no migration, or after a do
 docker compose images
 ```
 
-After an **additive** migration, start only the app services, so the good image's `migrate` doesn't run (postgres is already up):
+After an **additive** migration, start everything but `migrate`, so the good image's `migrate` doesn't run (postgres is already up):
 
 ```sh
-docker compose up -d --wait --no-deps api scheduler
+docker compose up -d --wait --no-deps api scheduler caddy
 ```
 
 Until the revert below is deployed, use `--no-deps` for any manual `up` too. Keep `APP_TAG` exported for other compose commands in that shell (see Manual compose commands).
