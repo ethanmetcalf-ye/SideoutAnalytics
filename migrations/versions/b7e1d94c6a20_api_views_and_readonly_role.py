@@ -1,7 +1,7 @@
 """api views and read-only role
 
 Revision ID: b7e1d94c6a20
-Revises: 4f8a6c2e9b51
+Revises: 138d7496cb7d
 Create Date: 2026-12-24 21:00:00.000000
 
 ADR-006: the views the AI assistant can read, and the role it reads them as
@@ -15,7 +15,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "b7e1d94c6a20"
-down_revision: str | Sequence[str] | None = "4f8a6c2e9b51"
+down_revision: str | Sequence[str] | None = "138d7496cb7d"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

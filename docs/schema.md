@@ -275,6 +275,8 @@ One row per team. Per-season details are in `team_season`.
 | team_id | bigint | **PK** |
 | seoname | text | Unique. API `seoname`, the matching key on import |
 | team_name | text | School name, API `nameShort` |
+| short_name | text | Nullable. Six-character code for compact UI, API `name6Char` (`NEB`). Not unique: codes aren't guaranteed distinct across divisions |
+| color | text | Nullable. Primary team color as `#RRGGBB`, API `color` |
 
 ### team_alias
 
@@ -595,6 +597,7 @@ W1-05 implements these as `CHECK` constraints.
 | Table | Constraint |
 | --- | --- |
 | `season` | `start_date <= end_date` |
+| `team` | `color ~ '^#[0-9A-Fa-f]{6}$'` |
 | `team_season` | `division IN ('d1', 'd2', 'd3', 'other')` |
 | `match` | `state IN ('pre', 'live', 'final')` |
 | `match_team` | `sets_won BETWEEN 0 AND 3`, `seed > 0`, `rank_at_match > 0` |

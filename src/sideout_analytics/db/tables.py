@@ -144,10 +144,13 @@ class Conference(Base):
 
 class Team(Base):
     __tablename__ = "team"
+    __table_args__ = (CheckConstraint("color ~ '^#[0-9A-Fa-f]{6}$'", name="color_is_hex"),)
 
     team_id: Mapped[Id]
     seoname: Mapped[str] = mapped_column(unique=True)
     team_name: Mapped[str]
+    short_name: Mapped[str | None]
+    color: Mapped[str | None]
 
 
 class TeamAlias(Base):
