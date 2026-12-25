@@ -161,3 +161,19 @@ async def fetch_games(
         )
         for row in rows
     ]
+
+
+async def fetch_latest_day(connection: psycopg.AsyncConnection, before: dt.date) -> dt.date | None:
+    """
+    the last Eastern calendar day before `before` that has a match, played or not.
+    """
+    cursor = await connection.execute(
+        """
+        SELECT (max(start_time) AT TIME ZONE 'America/New_York')::date
+        FROM match
+        WHERE start_time < %(before)s::date::timestamp AT TIME ZONE 'America/New_York'
+        """,
+        {"before": before},
+    )
+    row = await cursor.fetchone()
+    return row[0] if row else None

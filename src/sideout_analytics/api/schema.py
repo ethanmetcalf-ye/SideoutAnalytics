@@ -35,3 +35,11 @@ class GameSummary(BaseModel):
     venue_state: str | None
     is_neutral_site: bool | None
     bracket_round: str | None
+
+
+class LatestDay(BaseModel):
+    """
+    the last Eastern day with a match, or None if there isn't one.
+    """
+
+    day: dt.date | None

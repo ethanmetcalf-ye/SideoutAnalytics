@@ -165,3 +165,17 @@ def test_games_rejects_filters_that_cannot_match(client, database, filters) -> N
     params = {"from": "2025-12-01", "to": "2025-12-08", **filters}
 
     assert client.get("/games", params=params).status_code == 422
+
+
+def test_latest_day(client, database, ingest_run_id) -> None:
+    """
+    before is exclusive and Eastern: 8 pm on Dec 5 is Dec 6 in UTC, and still counts as Dec 5.
+    """
+    load_game(database, fixture_game("6500656"), ingest_run_id)
+
+    def latest(before: str) -> str | None:
+        return client.get("/games/latest-day", params={"before": before}).json()["day"]
+
+    assert latest("2026-07-01") == "2025-12-05"
+    assert latest("2025-12-06") == "2025-12-05"
+    assert latest("2025-12-05") is None
