@@ -38,12 +38,13 @@ test('weekStartOf is the Sunday on or before', () => {
 })
 
 describe('openingDay', () => {
-  test('stays on today when this week has a match, even a later one', () => {
+  test('stays on today when there is a match today or later this week', () => {
+    expect(openingDay('2026-11-24', '2026-11-24')).toBe('2026-11-24')
     expect(openingDay('2026-11-24', '2026-11-27')).toBe('2026-11-24')
-    expect(openingDay('2026-11-24', '2026-11-22')).toBe('2026-11-24')
   })
 
-  test('goes back to the last match day when this week has none', () => {
+  test('goes back to the last match day when none are left this week', () => {
+    expect(openingDay('2026-12-24', '2026-12-20')).toBe('2026-12-20')
     expect(openingDay('2026-12-29', '2026-12-20')).toBe('2026-12-20')
   })
 

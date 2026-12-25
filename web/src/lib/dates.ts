@@ -33,10 +33,10 @@ export function weekStartOf(day: string): string {
   return addDays(day, -weekday)
 }
 
-// The day the page opens on: today, or the latest day with a match when this
-// week has none. latest is the last match day before next week starts.
+// The day the page opens on: today, or the last day with a match when none are
+// left this week. latest is the last match day before next week starts.
 export function openingDay(today: string, latest: string | null | undefined): string {
-  return latest && weekStartOf(latest) < weekStartOf(today) ? latest : today
+  return latest && latest < today ? latest : today
 }
 
 // Formats a 'YYYY-MM-DD' day for display, e.g. { weekday: 'short' } -> 'Sun'.

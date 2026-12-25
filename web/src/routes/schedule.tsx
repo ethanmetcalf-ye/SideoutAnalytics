@@ -35,7 +35,8 @@ function SchedulePage() {
   const [today] = useState(() => easternDate(new Date()))
   const thisWeek = weekStartOf(today)
 
-  // With no week in the URL, open on the latest week that has matches. If this fails, open on this week.
+  // With no week in the URL, open on today, or on the last match day if none are left this week.
+  // If this request fails, open on today.
   const latest = useQuery({ ...latestDayQuery(addDays(thisWeek, 7)), enabled: !search.week })
   const choosingWeek = !search.week && latest.isPending
   const opening = search.week ? today : openingDay(today, latest.data?.day)
