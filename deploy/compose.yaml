@@ -1,13 +1,13 @@
 name: sideout
 services:
   caddy:
-    image: caddy:2.11.9
+    # Caddy with the web build and the Caddyfile inside (web/Dockerfile)
+    image: ghcr.io/ethanmetcalf-ye/sideoutanalytics:web-${APP_TAG:-latest}
     restart: unless-stopped
     ports:
       - "80:80"
       - "443:443"
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
