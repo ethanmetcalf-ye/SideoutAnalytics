@@ -146,6 +146,8 @@ def freshness_probe() -> JSONResponse:
 
 # A page shows a week. The cap stops one request from reading a whole season.
 MAX_GAMES_DAYS = 31
+# The largest bigint. Postgres raises an error for a bigger id, which would be a 500.
+MAX_ID = 2**63 - 1
 
 
 @app.get("/games")
@@ -153,8 +155,8 @@ async def list_games(
     connection: DatabaseConnection,
     from_day: Annotated[dt.date, Query(alias="from")],
     to_day: Annotated[dt.date, Query(alias="to")],
-    conference: str | None = None,
-    team: int | None = None,
+    conference: Annotated[str | None, Query(pattern="^[a-z0-9-]+$")] = None,
+    team: Annotated[int | None, Query(ge=1, le=MAX_ID)] = None,
 ) -> list[GameSummary]:
     """
     the games from one Eastern calendar day up to, not including, another,

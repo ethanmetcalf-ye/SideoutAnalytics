@@ -134,7 +134,7 @@ def test_games_filters_match_either_side(client, database, ingest_run_id) -> Non
     for side in ("home", "away"):
         assert client.get("/games", params={**week, "team": game[side]["id"]}).json() == [game]
     assert client.get("/games", params={**week, "conference": "sec"}).json() == []
-    assert client.get("/games", params={**week, "team": 0}).json() == []
+    assert client.get("/games", params={**week, "team": 2**63 - 1}).json() == []
 
 
 @pytest.mark.parametrize(
@@ -152,3 +152,16 @@ def test_games_checks_the_date_range(client, database, from_day, to_day, status_
     params = {name: day for name, day in (("from", from_day), ("to", to_day)) if day is not None}
 
     assert client.get("/games", params=params).status_code == status_code
+
+
+@pytest.mark.parametrize(
+    "filters",
+    [{"team": 2**63}, {"team": 0}, {"conference": "\x00"}, {"conference": "Big Ten"}, {"conference": ""}],
+)
+def test_games_rejects_filters_that_cannot_match(client, database, filters) -> None:
+    """
+    a team id past bigint or a NUL character is an error in Postgres, so they have to stop here.
+    """
+    params = {"from": "2025-12-01", "to": "2025-12-08", **filters}
+
+    assert client.get("/games", params=params).status_code == 422
