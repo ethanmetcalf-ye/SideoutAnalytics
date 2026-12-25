@@ -3,12 +3,27 @@ www.sideoutanalytics.dev {
 }
 
 sideoutanalytics.dev {
+	encode
 	handle /health/* {
 		reverse_proxy api:8000 {
 			header_down -Server
 		}
 	}
+	# the api has no /api prefix, so handle_path strips it
+	handle_path /api/* {
+		reverse_proxy api:8000 {
+			header_down -Server
+		}
+	}
+	# no fallback here: a missing script has to be a 404, not a page of HTML
+	handle /assets/* {
+		root /srv
+		file_server
+	}
+	# routes like /schedule exist only in the web app, so they get index.html
 	handle {
-		respond "Sideout Analytics: coming soon" 200
+		root /srv
+		try_files {path} /index.html
+		file_server
 	}
 }
